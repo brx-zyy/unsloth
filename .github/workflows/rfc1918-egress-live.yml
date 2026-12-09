@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+name: RFC1918 sandbox egress live proof
+
+on:
+  push:
+    branches: [audit/rfc1918-egress-live]
+    paths:
+      - 'studio/backend/core/inference/sandbox_egress.py'
+      - 'studio/backend/core/inference/sandbox_egress_relay.py'
+      - 'studio/backend/core/inference/sandbox_linux.py'
+      - 'studio/backend/core/inference/tools.py'
+      - 'studio/backend/tests/test_sandbox_rfc1918_live.py'
+      - '.github/workflows/rfc1918-egress-live.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rfc1918-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install bubblewrap and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap iproute2
+          python -m pip install 'pytest<9.2' pytest-timeout structlog filelock psutil huggingface_hub httpx pydantic fastapi pyjwt
+      - name: Verify sandbox capability
+        run: |
+          bwrap --unshare-user --unshare-pid --unshare-net --ro-bind / / true
+          ip -brief address
+      - name: Run the live RFC1918 reachability test
+        working-directory: studio/backend
+        run: |
+          python -m pytest -o addopts= -p no:cacheprovider -vv -s tests/test_sandbox_rfc1918_live.py
