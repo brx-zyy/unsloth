@@ -18,7 +18,9 @@ permissions:
 
 jobs:
   rfc1918-live:
-    runs-on: ubuntu-24.04
+    # GitHub-hosted runners deny the network-namespace capability required by
+    # bubblewrap. Use a dedicated, isolated self-hosted Linux runner instead.
+    runs-on: [self-hosted, linux, x64, unsloth-audit]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
